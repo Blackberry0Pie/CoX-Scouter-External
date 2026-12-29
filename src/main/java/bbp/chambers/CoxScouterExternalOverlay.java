@@ -86,6 +86,25 @@ public class CoxScouterExternalOverlay extends OverlayPanel
 	private ConfigManager configManager;
 
 	@Inject
+	private net.runelite.client.plugins.PluginManager pluginManager;
+
+	private boolean isMatchingRaid()
+	{
+		for (net.runelite.client.plugins.Plugin candidate : pluginManager.getPlugins())
+		{
+			if (!candidate.getClass().getName().equals("filo.scouter.ScoutHelperPlugin") || !pluginManager.isPluginEnabled(candidate)) continue;
+			try
+			{
+				java.lang.reflect.Field field = candidate.getClass().getDeclaredField("raidFound");
+				field.setAccessible(true);
+				return field.getBoolean(candidate);
+			}
+			catch (ReflectiveOperationException | SecurityException e) { return false; }
+		}
+		return false;
+	}
+
+	@Inject
 	private CoxScouterExternalOverlay(Client client, CoxScouterExternalPlugin plugin, CoxScouterExternalConfig config, ItemManager itemManager, SpriteManager spriteManager)
 	{
 		super(plugin);
@@ -200,9 +219,10 @@ public class CoxScouterExternalOverlay extends OverlayPanel
 			return super.render(graphics);
 		}
 
+		boolean matchingRaid = isMatchingRaid();
 		panelComponent.getChildren().add(TitleComponent.builder()
 				.text(displayLayout)
-				.color(color)
+				.color(matchingRaid ? Color.GREEN : color)
 				.build());
 
 		if (ccDisplay)
@@ -285,7 +305,7 @@ public class CoxScouterExternalOverlay extends OverlayPanel
 					panelComponent.getChildren().add(LineComponent.builder()
 							.left(config.showRecommendedItems() ? "" : room.getType().getName())
 							.right(bossName)
-							.rightColor(color)
+							.rightColor(matchingRaid ? Color.GREEN : color)
 							.build());
 
 					break;
@@ -311,7 +331,7 @@ public class CoxScouterExternalOverlay extends OverlayPanel
 					panelComponent.getChildren().add(LineComponent.builder()
 							.left(config.showRecommendedItems() ? "" : room.getType().getName())
 							.right(puzzleName)
-							.rightColor(color)
+							.rightColor(matchingRaid ? Color.GREEN : color)
 							.build());
 					break;
 			}
